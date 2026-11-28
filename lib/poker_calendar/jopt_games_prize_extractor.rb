@@ -20,6 +20,8 @@ module PokerCalendar
     KEYWORD_PATTERN = /JOPT\s*Games|JOPT\s*ゲームズ|\bJG\s*(?:Free|フリー|FR\b)|\bJGFR\b/i
     RIGHTS_PATTERN = /(\d[\d,]*)\s*権利/
     SHEETS_PATTERN = /権利(?:推薦)?\s*(\d[\d,]*)\s*枚/
+    # 「プラチナム（100権利）×2」: 1枚が100権利の券を2枚
+    PACK_PATTERN = /\((\d[\d,]*)\s*権利\)\s*×\s*(\d+)/
     LEADING_RIGHTS_PATTERN = /\A\d[\d,]*\s*権利/
     RANK_PATTERN = /\d+\s*位|優勝|\d+\s*(?:st|nd|rd|th)\b/i
 
@@ -41,6 +43,8 @@ module PokerCalendar
     # 「-JG Free権利-<br>30権利推薦」のように権利数が次の行に書かれることもあるため、
     # JOPT Games を指す語の直後の行が権利数で始まるときも拾う。
     # 「JG Free権利推薦<br>250枚」のように枚数で書かれることもあるため、前の行とつなげて読む。
+    # 「1位｜JG Free 権利推薦<br>プラチナム（100権利）×2<br>ゴールド（10権利）×6」のように
+    # 券の種類ごとに書かれるときは、その行も順位の賞金として拾う。
     def extract_amounts(html)
       ranked = []
       others = []
@@ -57,11 +61,18 @@ module PokerCalendar
 
         keyword = line.match?(KEYWORD_PATTERN)
         rank = line.match?(RANK_PATTERN)
-        in_block = keyword || (in_block && rank) || (after_keyword && line.match?(LEADING_RIGHTS_PATTERN))
+        pack = line.match(PACK_PATTERN)
+        in_block = keyword || (in_block && (rank || pack)) || (after_keyword && line.match?(LEADING_RIGHTS_PATTERN))
         after_keyword = keyword
         under_rank ||= rank
+        next unless in_block
+
+        if pack
+          (under_rank ? ranked : others) << pack[1].delete(",").to_i * pack[2].to_i * YEN_PER_RIGHT
+          next
+        end
         # 「バウンティ内容 ・JG Free参加権利 5枚 ×2」は順位の賞金ではない
-        next if !in_block || line.match?(/×\s*\d/)
+        next if line.match?(/×\s*\d/)
 
         rights = (line[RIGHTS_PATTERN, 1] || line[SHEETS_PATTERN, 1])&.delete(",")&.to_i
         next if rights.nil? || rights.zero?
