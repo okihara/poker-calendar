@@ -70,8 +70,11 @@ module PokerCalendar
     def process_tournament(info_file, index, total, year)
       res_file_path = make_response_file_path(info_file)
       if File.exist?(res_file_path)
-        log "SKIP: Tournament analysis already exists for #{File.basename(info_file)}"
-        return
+        if valid_json?(File.read(res_file_path, encoding: 'UTF-8'))
+          log "SKIP: Tournament analysis already exists for #{File.basename(info_file)}"
+          return
+        end
+        log "Re-analyzing broken JSON: #{File.basename(res_file_path)}"
       end
 
       info_html = File.read(info_file, encoding: 'utf-8')
@@ -82,6 +85,9 @@ module PokerCalendar
         sleep(0.7)
         log "Analyzing tournament #{index + 1}/#{total}: #{File.basename(info_file)}"
         response = analyze(info_html, year)
+        # ローカルLLMは同じ値を繰り返してmax_tokensで打ち切られ、閉じていないJSONを返すことがある
+        raise "invalid JSON response" unless valid_json?(response)
+
         File.write(res_file_path, response, encoding: 'UTF-8')
       rescue => e
         if attempts <= MAX_RETRIES
@@ -90,6 +96,13 @@ module PokerCalendar
         end
         log "Error analyzing tournament (#{File.basename(info_file)}): #{e.message}"
       end
+    end
+
+    def valid_json?(text)
+      JSON.parse(text)
+      true
+    rescue JSON::ParserError
+      false
     end
 
     def make_response_file_path(info_file)
