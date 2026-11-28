@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DebugBar } from "./components/DebugBar";
-import { ExternalDialog } from "./components/ExternalDialog";
 import { FilterSheet } from "./components/FilterSheet";
 import { Toolbar } from "./components/Toolbar";
 import { TournamentList } from "./components/TournamentList";
@@ -51,7 +50,6 @@ export default function App() {
   const [now, setNow] = useState(getNow);
   const [debugTime, setDebugTimeState] = useState(getDebugTime);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [externalUrl, setExternalUrl] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTournaments()
@@ -148,14 +146,9 @@ export default function App() {
   const onShopClick = (shop: string) => change({ search: filters.search === shop ? "" : shop });
   const onSort = (key: SortKey) =>
     change({ sort: filters.sort.key === key ? { key, dir: filters.sort.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" } });
-  const onOpen = (t: Tournament) => {
-    // pokerfans は iframe 表示を拒否するため別タブで開く
-    if (t.link.includes("pokerfans")) window.open(t.link, "_blank", "noopener");
-    else setExternalUrl(t.link);
-  };
+  const onOpen = (t: Tournament) => window.open(t.link, "_blank", "noopener");
 
   const ctx: RowContext = { now, bestKey, favorites, onToggleFavorite: toggleFavorite, onOpen, onShopClick };
-  const closeExternal = useCallback(() => setExternalUrl(null), []);
 
   return (
     <>
@@ -221,7 +214,6 @@ export default function App() {
         counts={counts}
         resultCount={rows.length}
       />
-      <ExternalDialog url={externalUrl} onClose={closeExternal} />
     </>
   );
 }
