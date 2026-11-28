@@ -36,7 +36,7 @@ export function Toolbar({ now, filters: f, onChange, onOpenSheet, closingSoonCou
   );
 
   return (
-    <div className="sticky top-0 z-10 border-b border-slate-200 bg-white">
+    <div className="sticky top-[env(safe-area-inset-top)] z-10 border-b border-slate-200 bg-white">
       <div className="flex items-end gap-5 px-4">
         {tab("today", "今日", now)}
         {tab("tomorrow", "明日", tomorrow)}
