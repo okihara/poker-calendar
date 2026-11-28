@@ -154,7 +154,10 @@ export default function App() {
     <>
       {debugTime && <DebugBar key={debugTime.getTime()} time={debugTime} onSet={applyDebugTime} />}
 
-      <header className={`flex items-center gap-3 px-4 py-2.5 text-white ${highRoller ? "bg-amber-900" : "bg-slate-900"}`}>
+      {/* ホーム画面アプリ（black-translucent）でステータスバー下に一覧が透けないよう塗る */}
+      <div className={`fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] ${highRoller ? "bg-amber-900" : "bg-slate-900"}`} />
+
+      <header className={`flex items-center gap-3 px-4 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] text-white ${highRoller ? "bg-amber-900" : "bg-slate-900"}`}>
         <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white">
           <img src="/images/logo.png" alt="" className="-ml-[30%] -mt-[30%] h-[140%] w-[140%] max-w-none object-cover" />
         </div>
