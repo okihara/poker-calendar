@@ -46,10 +46,10 @@ const pill = "inline-block whitespace-nowrap rounded-md ring-1 ring-inset font-b
 export function MultBadge({ multiplier }: { multiplier: number | null }) {
   if (multiplier == null) return null;
   const tier = multTier(multiplier);
-  if (!tier) return <span className={`${pill} px-1.5 py-0.5 text-xs font-semibold bg-slate-50 text-slate-500 ring-slate-200`}>x{multiplier.toFixed(1)}</span>;
+  if (!tier) return <span className={`${pill} px-1.5 py-0.5 text-xs font-semibold bg-slate-50 text-slate-500 ring-slate-200`}>x{Math.round(multiplier)}</span>;
   // x20 以上は文字も大きく
   const size = tier.min >= 20 ? "px-2 py-0.5 text-sm" : "px-1.5 py-0.5 text-xs";
-  return <span className={`${pill} ${size} ${MULT_STYLES[tier.key].badge}`}>x{multiplier.toFixed(1)}</span>;
+  return <span className={`${pill} ${size} ${MULT_STYLES[tier.key].badge}`}>x{Math.round(multiplier)}</span>;
 }
 
 export function SatelliteBadge() {
