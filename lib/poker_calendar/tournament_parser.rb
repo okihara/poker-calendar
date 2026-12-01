@@ -604,13 +604,14 @@ module PokerCalendar
     def make_tournament_link(res_file)
       basename = File.basename(res_file)
       # res-pg-2025-01-01-tourney-12345.txt.json -> pg, 12345
+      # res-pg-2026-12-01-tourney-T26111000059.txt.json -> pg, T26111000059（2026-12-01 のリニューアル以降）
       # res-pf-2025-01-01-event-12345.txt.json -> pf, 12345
-      if basename =~ /^res-(pg|pf)-\d{4}-\d{2}-\d{2}-(?:tourney|event)-(\d+)\.txt\.json$/
+      if basename =~ /^res-(pg|pf)-\d{4}-\d{2}-\d{2}-(?:tourney|event)-(T?\d+)\.txt\.json$/
         source = $1
         id = $2
         case source
         when 'pg'
-          "#{PG_BASE_URL}/tournament?no=#{id}"
+          id.start_with?("T") ? "#{PG_BASE_URL}/ja/tournaments/#{id}" : "#{PG_BASE_URL}/tournament?no=#{id}"
         when 'pf'
           "#{PF_BASE_URL}/events/#{id}"
         else
