@@ -3,8 +3,8 @@
 require 'time'
 require 'cgi'
 require 'json'
-require 'securerandom'
 require 'uri'
+require 'nokogiri'
 require_relative './loggable'
 
 module PokerCalendar
@@ -17,37 +17,34 @@ module PokerCalendar
       @data_dir = data_dir
       @date = date
       @date_str = date.strftime("%Y-%m-%d")
-      @date_param = date.strftime("%Y%m%d")  # API用パラメータ（ハイフンなし）
     end
 
+    # 2026-12-01 のリニューアル以降、一覧は JSON API から取る。
+    # 詳細ページのURLに使う slug（"T26111000059" 等）と、保存時に使う一覧の項目を返す。
     def fetch_daily_tournaments
-      all_tournament_ids = []
+      items = []
       page = 1
 
-      while page <= 10
+      loop do
         log "Fetching daily tournament list page #{page} for #{@date_str}"
-        html_content = fetch_daily_page(page)
-        tournament_ids = extract_tournament_links(html_content)
+        data = fetch_daily_page(page)
+        items.concat(data["items"])
+        log "Found #{data['items'].size} tournaments on page #{page} (total: #{items.size}/#{data['total']})"
 
-        break if tournament_ids.empty?
-
-        all_tournament_ids.concat(tournament_ids)
-        log "Found #{tournament_ids.size} tournaments on page #{page} (total: #{all_tournament_ids.size})"
-
-        break if tournament_ids.size < 40  # 40件未満なら最後のページ
+        break if page >= data["totalPages"].to_i || page >= 10
 
         page += 1
         sleep(1)
       end
 
-      all_tournament_ids.uniq
+      items.uniq { |item| item["slug"] }
     end
 
-    def fetch_tournaments(tournament_links)
-      log "Fetching #{tournament_links.size} tournaments"
-      tournament_links.each_with_index do |link, index|
-        log "Fetching tournament #{index + 1}/#{tournament_links.size}: #{link}"
-        fetch_tournament_info(link)
+    def fetch_tournaments(items)
+      log "Fetching #{items.size} tournaments"
+      items.each_with_index do |item, index|
+        log "Fetching tournament #{index + 1}/#{items.size}: #{item['slug']}"
+        fetch_tournament_info(item)
       end
     end
 
@@ -63,23 +60,13 @@ module PokerCalendar
 
     private
 
-    def fetch_daily_page(page = 1)
-      html = if page == 1
-        `curl -L --compressed -s -X GET "#{BASE_URL}/?d=#{@date_param}"`
-      else
-        `curl -L --compressed -s -X POST "#{BASE_URL}/" -d "d=#{@date_param}&p=#{page}"`
-      end
-      html.force_encoding('UTF-8')
+    def fetch_daily_page(page)
+      url = "#{BASE_URL}/api/tournaments?#{URI.encode_www_form(date: @date_str, page: page, limit: 50)}"
+      JSON.parse(IO.popen(["curl", "-L", "--compressed", "-s", url], &:read).force_encoding('UTF-8'))
     end
 
-    def extract_tournament_links(html_content)
-      # サイト構造: data-itemkey 属性からトーナメントIDを抽出
-      html_content.scan(/class="list_item"[^>]*data-itemkey="(\d+)"/)
-                 .flatten
-                 .uniq
-    end
-
-    def fetch_tournament_info(tourney_no)
+    def fetch_tournament_info(item)
+      tourney_no = item["slug"]
       file_path = make_info_file_path(tourney_no)
       if File.exist?(file_path)
         log "SKIP: Tournament info already exists for #{tourney_no}"
@@ -87,45 +74,34 @@ module PokerCalendar
       end
 
       sleep(1)
-      # 新しいサイト構造: POST リクエストで個別ページを取得
-      html = `curl -L --compressed -s -X POST "#{BASE_URL}/tournament" -d "no=#{tourney_no}"`
-      # トーナメント情報部分のみ抽出して保存
-      tournament_section = embed_ggpl_template(extract_tournament_section(html))
-      File.write(file_path, tournament_section, encoding: 'UTF-8')
+      html = IO.popen(["curl", "-L", "--compressed", "-s", "#{BASE_URL}/ja/tournaments/#{tourney_no}"], &:read)
+      File.write(file_path, info_table(item) + extract_tournament_section(html), encoding: 'UTF-8')
     end
 
+    # 詳細ページは一覧の上に詳細をダイアログで重ねた作りなので、ダイアログ部分だけを取り出す
     def extract_tournament_section(html)
-      html = html.force_encoding('UTF-8')
-      match = html.match(/<div id="scn_tournament_page".*?<\/article>/m)
-      match ? match[0] : html
+      doc = Nokogiri::HTML(html.force_encoding('UTF-8'))
+      doc.at_css('[role="dialog"]')&.to_html || ""
     end
 
-    # GoodGame Poker Live SHINJUKU 等は詳細欄が空で、ブラウザ上でタイトルをキーに
-    # Google Apps Script のページをiframeで読み込んでいる。その中身を詳細欄に埋め込んで保存する。
-    def embed_ggpl_template(section)
-      endpoint = section[/var templateEndpoint = '([^']+)'/, 1]
-      title = section[/<h1 class="panel_title">(.*?)<\/h1>/m, 1]
-      return section unless endpoint && title
-
-      body = fetch_ggpl_template(endpoint, CGI.unescapeHTML(title).strip)
-      return section unless body
-
-      section.sub(/(<div id="ggpl-template-host"[^>]*>)/) { "#{$1}#{body}" }
-    end
-
-    # channel は32桁の16進でないと空のページが返る
-    def fetch_ggpl_template(endpoint, title)
-      url = "#{endpoint}?#{URI.encode_www_form(title: title, channel: SecureRandom.hex(16))}"
-      html = IO.popen(["curl", "-L", "--compressed", "-s", url], &:read).force_encoding('UTF-8')
-      # HTML本体は goog.script.init("...") の引数（JSONをJS文字列にしたもの）の userHtml に入っている
-      arg = html[/goog\.script\.init\("((?:[^"\\]|\\.)*)"/, 1]
-      return nil unless arg
-
-      json = JSON.parse(%("#{arg.gsub(/\\x(\h{2})/) { "\\u00#{$1}" }}"))
-      JSON.parse(json)["userHtml"].to_s[/<body>(.*)<\/body>/m, 1]
-    rescue JSON::ParserError => e
-      log "Failed to parse GGPL template for #{title}: #{e.message}"
-      nil
+    # 詳細ページには住所や年が無いため、一覧APIの値を表にして先頭に付ける。
+    # 見出しは PokerguildPageExtractor が読むラベル（旧ページの情報欄と同じ）に合わせる。
+    def info_table(item)
+      venue = item["venue_details"] || {}
+      date, start_time = item["start_time"].to_s.split(" ")
+      rows = {
+        "主催" => venue["name_jp"],
+        "住所" => [venue["prefecture_name_ja"], venue["city_jp"], venue["address_line_1_jp"], venue["address_line_2_jp"]].compact.join(" "),
+        "開催日" => date&.tr("-", "."),
+        "開始時間" => start_time,
+        "受付締切" => item["registration_close_time"].to_s.split(" ")[1],
+        "エントリ" => item["buy_in"] && "#{item['buy_in']}円",
+        "アドオン" => item["add_on_fee"] && "#{item['add_on_fee']}円",
+      }
+      cells = rows.reject { |_, value| value.to_s.empty? }.map do |label, value|
+        "<tr><th>#{label}</th><td>#{CGI.escapeHTML(value.to_s)}</td></tr>"
+      end
+      "<table>#{cells.join}</table>\n"
     end
 
     def make_info_file_name(tourney_no)
@@ -141,9 +117,9 @@ if __FILE__ == $0
   scraper = PokerCalendar::TournamentScraper.new(PokerCalendar::Settings::DATA_DIR, date)
 
   puts "Fetching tournaments for #{date.strftime('%Y-%m-%d')}..."
-  tournament_links = scraper.fetch_daily_tournaments
-  puts "Found #{tournament_links.size} tournaments"
+  items = scraper.fetch_daily_tournaments
+  puts "Found #{items.size} tournaments"
 
-  scraper.fetch_tournaments(tournament_links)
+  scraper.fetch_tournaments(items)
   puts "Done."
 end
