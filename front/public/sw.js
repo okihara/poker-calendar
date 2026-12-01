@@ -1,4 +1,4 @@
-const CACHE_NAME = 'poker-search-v3';
+const CACHE_NAME = 'poker-search-v4';
 // JS/CSS はビルドごとにファイル名が変わるため、ここでは固定ファイルのみ事前キャッシュする
 const STATIC_ASSETS = [
   '/',

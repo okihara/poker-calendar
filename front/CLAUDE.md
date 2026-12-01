@@ -30,7 +30,7 @@ Vite + React + TypeScript + Tailwind CSS v4. Single page, no router, no global s
 
 ### Notes
 - Date tabs: a "day" is late-reg time within 00:00 → next day 06:00
-- Prize parsing handles 万, 千, k, x2 multipliers; multiplier ≥ 500 is treated as invalid; satellites have no multiplier
+- Prize parsing handles 万, 千, k, x2 multipliers; multiplier ≥ 80 (rounded) is treated as unknown; satellites and multi-flight/qualifier events (`is_flight_or_qualifier` = 1 from the AI extraction) have no multiplier
 - `public/sw.js` is a hand-written service worker (navigation network-first, assets cache-first). Bump `CACHE_NAME` when changing its logic
 - All time references use `getNow()` instead of `new Date()` to support debug time override
 

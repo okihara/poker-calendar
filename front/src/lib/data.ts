@@ -21,6 +21,7 @@ export type RawRow = {
   guaranteed_amount?: string;
   prize_text?: string;
   link?: string;
+  is_flight_or_qualifier?: string;
 };
 
 export type Tournament = {
@@ -128,12 +129,14 @@ function normalizeRow(row: RawRow): Tournament {
   const prizeRaw = fromList || parseIntSafe(row.total_prize);
   const totalPrize = prizeRaw != null && prizeRaw > 0 ? prizeRaw : guaranteed;
 
-  // 倍率 = 賞金総額 / (参加費 + アドオン)。サテライトは対象外、500以上は異常値として扱わない
+  // 倍率 = 賞金総額 / (参加費 + アドオン)。サテライト・複数フライト/予選は対象外。
+  // 80以上はフライト合算の賞金などで実態とずれることが多いため不明として扱う
   const title = row.title || "";
   const isSatellite = title.includes("サテ");
+  const noMultiplier = isSatellite || row.is_flight_or_qualifier === "1";
   const cost = (entryFee || 0) + (addOn || 0);
-  let multiplier = !isSatellite && totalPrize != null && cost > 0 ? totalPrize / cost : null;
-  if (multiplier != null && (!isFinite(multiplier) || multiplier <= 0 || multiplier >= 500)) multiplier = null;
+  let multiplier = !noMultiplier && totalPrize != null && cost > 0 ? totalPrize / cost : null;
+  if (multiplier != null && (!isFinite(multiplier) || multiplier <= 0 || Math.round(multiplier) >= 80)) multiplier = null;
 
   return {
     id: row.ID || "",
