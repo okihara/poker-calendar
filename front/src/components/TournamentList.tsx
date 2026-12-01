@@ -39,6 +39,7 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
     >
       <div className="w-12 shrink-0 pt-0.5 text-center leading-tight tabular-nums">
         <div className="text-[17px] font-bold">{fmtHM(t.start)}</div>
+        {isLive(t, now) && <div className="mt-0.5"><LiveBadge /></div>}
         {t.lateReg && (
           <div className={`mt-0.5 text-xs ${closing ? "font-bold text-red-600" : "text-orange-600"}`}>
             <div className="text-[10px] font-normal text-slate-400">締切</div>
@@ -77,7 +78,6 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
       <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
         <MultBadge multiplier={t.multiplier} />
         {t.isSatellite && <SatelliteBadge />}
-        {isLive(t, now) && <LiveBadge />}
       </div>
     </li>
   );
