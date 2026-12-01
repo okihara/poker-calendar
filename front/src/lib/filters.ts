@@ -62,7 +62,9 @@ export function countActive(f: Filters): number {
 
 export function multTier(m: number | null) {
   if (m == null) return null;
-  return MULT_TIERS.find((t) => m >= t.min && m < t.max) ?? null;
+  // 表示（四捨五入した整数）と帯をそろえる
+  const r = Math.round(m);
+  return MULT_TIERS.find((t) => r >= t.min && r < t.max) ?? null;
 }
 
 export function isExpired(t: Tournament, now: Date) {
