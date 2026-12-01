@@ -75,7 +75,7 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
         </div>
       </div>
 
-      <div className="flex w-14 shrink-0 flex-col items-end gap-1 pt-0.5">
+      <div className="flex w-14 shrink-0 flex-col items-end gap-1 self-center">
         <MultBadge multiplier={t.multiplier} />
         {t.isSatellite && <SatelliteBadge />}
       </div>

@@ -10,7 +10,7 @@ export const MULT_COLORS: Record<MultKey, string> = {
 };
 
 // 倍率が高いほど目立つよう段階的に強調する
-//   badge: 倍率バッジ（x10 は淡色、x20 以上は塗りつぶし）
+//   badge: 倍率バッジ（x10 は淡色、x20 以上は塗りつぶし。文字サイズは共通）
 //   row:   一覧の行（左端の色帯＋x30 以上は背景色）
 const MULT_STYLES: Record<MultKey, { badge: string; row: string }> = {
   "10-19": {
@@ -42,18 +42,20 @@ export function multRowClass(multiplier: number | null) {
 }
 
 const pill = "inline-block whitespace-nowrap rounded-md ring-1 ring-inset font-bold tabular-nums";
+// 倍率・サテのバッジは文字数によらず同じ枠にそろえる（倍率は80未満なので最大 "x79" の3文字）
+const box = "size-12 text-center text-base leading-12";
 
 export function MultBadge({ multiplier }: { multiplier: number | null }) {
   if (multiplier == null) return null;
   const tier = multTier(multiplier);
-  if (!tier) return <span className={`${pill} px-1.5 py-0.5 text-xs font-semibold bg-slate-50 text-slate-500 ring-slate-200`}>x{Math.round(multiplier)}</span>;
-  // x20 以上は文字も大きく
-  const size = tier.min >= 20 ? "px-2 py-0.5 text-sm" : "px-1.5 py-0.5 text-xs";
-  return <span className={`${pill} ${size} ${MULT_STYLES[tier.key].badge}`}>x{Math.round(multiplier)}</span>;
+  if (!tier) return <span className={`${pill} ${box} font-semibold bg-slate-50 text-slate-500 ring-slate-200`}>x{Math.round(multiplier)}</span>;
+  return <span className={`${pill} ${box} ${MULT_STYLES[tier.key].badge}`}>x{Math.round(multiplier)}</span>;
 }
 
-export function SatelliteBadge() {
-  return <span className={`${pill} px-1.5 py-0.5 text-xs font-semibold bg-teal-50 text-teal-700 ring-teal-200`}>サテ</span>;
+// small: PCの表でタイトル横に並べるとき用の小さいサイズ
+export function SatelliteBadge({ small = false }: { small?: boolean }) {
+  const size = small ? "px-1.5 py-0.5 text-xs" : box;
+  return <span className={`${pill} ${size} font-semibold bg-teal-50 text-teal-700 ring-teal-200`}>サテ</span>;
 }
 
 // レイト受付中（開始済み・締切前）

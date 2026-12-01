@@ -25,7 +25,7 @@ Vite + React + TypeScript + Tailwind CSS v4. Single page, no router, no global s
 - Favorite shops (★ on each row, localStorage `favoriteShops`) are grouped into a "★ お気に入りの店" section at the top; `App.tsx` builds `sections` and a shared `RowContext` (`components/rowProps.ts`) for both list and table
 - Row labels: LIVE = started and late reg still open (`isLive`); 🏆 最高倍率 = highest multiplier among the shown, non-expired rows (`bestKey`)
 - `FilterSheet`: native `<dialog>`; changes apply immediately, the bottom button only closes it
-- Multiplier emphasis lives in `Badges.tsx` (green 10x / blue 20x / violet 30x / rose 40x / amber 50x+), graduated by tier: `MULT_STYLES` (badge: tinted for 10x, solid + larger for 20x+; row: left color bar, plus background tint for 30x+ via `multRowClass`) and `MULT_COLORS` (filter chips)
+- Multiplier emphasis lives in `Badges.tsx` (green 10x / blue 20x / violet 30x / rose 40x / amber 50x+), graduated by tier: `MULT_STYLES` (badge: tinted for 10x, solid for 20x+, same font size for all; row: left color bar, plus background tint for 30x+ via `multRowClass`) and `MULT_COLORS` (filter chips)
 - Tapping a shop name toggles a search for that shop; tapping a row opens the link in a new tab (`window.open`)
 
 ### Notes

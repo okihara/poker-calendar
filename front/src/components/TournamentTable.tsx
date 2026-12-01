@@ -87,7 +87,7 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
       </td>
       <td className="px-3 py-2.5">
         {ctx.bestKey === rowKey(t) && <div className="mb-1"><BestLabel /></div>}
-        {t.isSatellite && <span className="mr-1.5"><SatelliteBadge /></span>}
+        {t.isSatellite && <span className="mr-1.5"><SatelliteBadge small /></span>}
         {t.link ? (
           <a
             href={t.link}
@@ -107,7 +107,7 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
       <td className="px-3 py-2.5 text-right tabular-nums">{num(t.entryFee)}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{num(t.addOn)}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{t.totalPrize ? num(t.totalPrize) : "不明"}</td>
-      <td className="px-3 py-2.5 text-right"><MultBadge multiplier={t.multiplier} /></td>
+      <td className="px-3 py-2.5 text-right align-middle"><MultBadge multiplier={t.multiplier} /></td>
       <td className="px-3 py-2.5 text-xs text-slate-500">{t.prizeText}</td>
     </tr>
   );
