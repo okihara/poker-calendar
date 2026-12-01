@@ -436,7 +436,8 @@ module PokerCalendar
       end
 
       clusters.map do |cluster|
-        best = cluster.max_by { |t| completeness_score(t[:data]) }
+        # 旧pokerguild（数字ID）のリンクはarchiveへリダイレクトされるため、新サイト（T始まりのID）を優先する
+        best = cluster.max_by { |t| [new_pokerguild?(t[:res_file]) ? 1 : 0, completeness_score(t[:data])] }
         (cluster - [best]).each do |t|
           log "Duplicate dropped: #{File.basename(t[:res_file])} " \
               "(#{t[:data]['shop_name']} #{t[:data]['start_time']}) " \
@@ -444,6 +445,10 @@ module PokerCalendar
         end
         best
       end
+    end
+
+    def new_pokerguild?(res_file)
+      File.basename(res_file).match?(/\Ares-pg-.*-tourney-T\d+\.txt\.json\z/)
     end
 
     # 店名・開始日時が欠けている場合はnilを返し、重複排除の対象外とする
