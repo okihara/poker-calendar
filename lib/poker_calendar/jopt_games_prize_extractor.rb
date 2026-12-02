@@ -74,7 +74,13 @@ module PokerCalendar
         # 「バウンティ内容 ・JG Free参加権利 5枚 ×2」は順位の賞金ではない
         next if line.match?(/×\s*\d/)
 
-        rights = (line[RIGHTS_PATTERN, 1] || line[SHEETS_PATTERN, 1])&.delete(",")&.to_i
+        # 「1位 120権利/2位 70権利/3位 50権利」のように1行に複数の順位が書かれることもある
+        if line.scan(RANK_PATTERN).size > 1
+          line.scan(RIGHTS_PATTERN).each { |(num)| ranked << num.delete(",").to_i * yen_per_right(line) }
+          next
+        end
+
+        rights =(line[RIGHTS_PATTERN, 1] || line[SHEETS_PATTERN, 1])&.delete(",")&.to_i
         next if rights.nil? || rights.zero?
 
         (under_rank ? ranked : others) << rights * yen_per_right(line)
