@@ -55,8 +55,8 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
           </div>
         )}
         <div className="line-clamp-2 text-[15px] font-semibold leading-snug">{t.title || "タイトルなし"}</div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500">
-          <span className="flex min-w-0 max-w-full items-center">
+        <div className="mt-0.5 flex items-center gap-x-1.5 text-xs text-slate-500">
+          <span className="flex min-w-0 items-center">
             <FavoriteButton active={ctx.favorites.has(t.shopName)} onClick={() => ctx.onToggleFavorite(t.shopName)} />
             <button
               type="button"
@@ -69,10 +69,22 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
               {t.shopName}
             </button>
           </span>
-          {t.area && <span>· {t.area}</span>}
-          {t.entryFee != null && <span className="tabular-nums">· ¥{t.entryFee.toLocaleString()}</span>}
-          {t.totalPrize != null && <span className="tabular-nums">· 賞金{fmtMan(t.totalPrize)}</span>}
+          {t.area && <span className="shrink-0">· {t.area}</span>}
         </div>
+        {(t.entryFee != null || t.totalPrize != null) && (
+          <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
+            {t.entryFee != null && (
+              <div>
+                参加費 <span className="font-semibold text-slate-700">¥{t.entryFee.toLocaleString()}</span>
+              </div>
+            )}
+            {t.totalPrize != null && (
+              <div>
+                賞金 <span className="font-semibold text-slate-700">{fmtMan(t.totalPrize)}</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex w-14 shrink-0 flex-col items-end gap-1 self-center">
