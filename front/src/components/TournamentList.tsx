@@ -42,7 +42,7 @@ function Row({ t, ctx }: { t: Tournament; ctx: RowContext }) {
         {isLive(t, now) && <div className="mt-0.5"><LiveBadge /></div>}
         {t.lateReg && (
           <div className={`mt-0.5 text-xs ${closing ? "font-bold text-red-600" : "text-orange-600"}`}>
-            <div className="text-[10px] font-normal text-slate-400">締切</div>
+            <div className="text-[10px] font-normal text-slate-500">締切</div>
             {fmtHM(t.lateReg)}
           </div>
         )}
