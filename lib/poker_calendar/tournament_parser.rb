@@ -323,7 +323,7 @@ module PokerCalendar
       data["prize_text"].to_s.gsub(/[\d,]+円(?:引き|OFF|割)/i, "").match?(/円|¥|￥|万|コイン|coin|活動支援/i)
     end
 
-    # pokerfansは一覧のタイトルしか取れない。JG Free推薦トナメのタイトルの「1,000K」等は
+    # pokerfansは一覧のタイトルしか取れない。JG Free推薦トナメのタイトルの「1,000K」「1.2Million」等は
     # 権利を円換算したプライズ総額だが、AIが拾わないことがあるので0のときはそれを使う。
     # 「STACK180K」「4Kトナメ」のような賞金でない表記を拾わないよう、JG Free系のタイトルで
     # 10K以上のときだけに限る。
@@ -338,6 +338,8 @@ module PokerCalendar
       return unless title.match?(JoptGamesPrizeExtractor::KEYWORD_PATTERN)
 
       k = title.scan(/(\d[\d,]*(?:\.\d+)?)\s*k(?![a-z])/i).map { |(num)| num.delete(",").to_f }.max
+      million = title.scan(/(\d[\d,]*(?:\.\d+)?)\s*million/i).map { |(num)| num.delete(",").to_f * 1000 }.max
+      k = [k, million].compact.max
       return if k.nil? || k < 10
 
       yen = (k * 1000).round
