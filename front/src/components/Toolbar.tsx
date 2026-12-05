@@ -8,12 +8,13 @@ type Props = {
   onChange: (patch: Partial<Filters>) => void;
   onOpenSheet: () => void;
   closingSoonCount: number;
+  eveningCount: number;
   areaCounts: Record<string, number>;
   resultCount: number;
 };
 
 // 画面上部に固定する日付タブ＋並べ替えタブ＋チップ行
-export function Toolbar({ now, filters: f, onChange, onOpenSheet, closingSoonCount, areaCounts, resultCount }: Props) {
+export function Toolbar({ now, filters: f, onChange, onOpenSheet, closingSoonCount, eveningCount, areaCounts, resultCount }: Props) {
   const tomorrow = new Date(now.getTime() + 24 * 3600_000);
   const active = countActive(f);
   const currentSort = sortTabId(f.sort);
@@ -68,6 +69,9 @@ export function Toolbar({ now, filters: f, onChange, onOpenSheet, closingSoonCou
         </Chip>
         <Chip active={f.closingSoon} onClick={() => onChange({ closingSoon: !f.closingSoon })}>
           締切1時間以内 <span className="font-normal opacity-70">{closingSoonCount}</span>
+        </Chip>
+        <Chip active={f.evening} onClick={() => onChange({ evening: !f.evening })}>
+          開始16:00以降 <span className="font-normal opacity-70">{eveningCount}</span>
         </Chip>
         {applied.map((a) => (
           <Chip key={a.label} onClick={a.clear} colorClass="bg-slate-100 text-slate-800 ring-slate-200">

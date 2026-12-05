@@ -93,6 +93,7 @@ export function FilterSheet({ open, onClose, filters: f, onChange, onReset, coun
 
           <div>
             <Toggle label={`レイト締切まで1時間以内のみ（${counts.closingSoon}件）`} checked={f.closingSoon} onChange={(v) => onChange({ closingSoon: v })} />
+            <Toggle label={`開始16:00以降のみ（${counts.evening}件）`} checked={f.evening} onChange={(v) => onChange({ evening: v })} />
             <Toggle label="レイト終了したものも表示" checked={f.showExpired} onChange={(v) => onChange({ showExpired: v })} />
           </div>
         </div>

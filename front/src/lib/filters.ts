@@ -17,6 +17,7 @@ export type Sort = { key: SortKey; dir: "asc" | "desc" };
 
 export const HIGH_ROLLER_MIN_FEE = 10000;
 export const CLOSING_SOON_MS = 60 * 60 * 1000;
+export const EVENING_START_HOUR = 16;
 
 export type Filters = {
   date: "today" | "tomorrow";
@@ -25,6 +26,7 @@ export type Filters = {
   keyword: string | null;
   search: string;
   closingSoon: boolean;
+  evening: boolean;
   showExpired: boolean;
   sort: Sort;
 };
@@ -51,13 +53,14 @@ export const DEFAULT_FILTERS: Filters = {
   keyword: null,
   search: "",
   closingSoon: false,
+  evening: false,
   showExpired: false,
   sort: DEFAULT_SORT,
 };
 
 // 「絞り込み」ボタンに出す件数（日付・並び順は除く）
 export function countActive(f: Filters): number {
-  return [f.area, f.mult, f.keyword, f.search.trim(), f.closingSoon, f.showExpired].filter(Boolean).length;
+  return [f.area, f.mult, f.keyword, f.search.trim(), f.closingSoon, f.evening, f.showExpired].filter(Boolean).length;
 }
 
 export function multTier(m: number | null) {
@@ -85,13 +88,22 @@ export function matchesArea(t: Tournament, area: string) {
   return [t.area, t.address, t.shopName].some((v) => v.includes(area));
 }
 
-type Skip = { area?: boolean; mult?: boolean; closingSoon?: boolean };
+// 開始が表示中の日の16:00以降（深夜0時以降の開始も含む）
+function isEvening(t: Tournament, dayStart: Date) {
+  return !!t.start && t.start.getTime() >= dayStart.getTime() + EVENING_START_HOUR * 3600_000;
+}
+
+function dayStartOf(f: Filters, now: Date) {
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return new Date(todayStart.getTime() + (f.date === "tomorrow" ? 24 : 0) * 3600_000);
+}
+
+type Skip = { area?: boolean; mult?: boolean; closingSoon?: boolean; evening?: boolean };
 
 // skip: 件数表示のために、そのフィルター自体は適用せずに絞り込む
 export function filterRows(rows: Tournament[], f: Filters, now: Date, highRoller: boolean, skip: Skip = {}) {
   // 1日の定義: 当日00:00 〜 翌日06:00 にレイト締切が含まれるもの
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const dayStart = new Date(todayStart.getTime() + (f.date === "tomorrow" ? 24 : 0) * 3600_000);
+  const dayStart = dayStartOf(f, now);
   const dayEnd = new Date(dayStart.getTime() + 30 * 3600_000);
   const search = f.search.trim().toLowerCase();
   const keyword = f.keyword?.toLowerCase();
@@ -104,6 +116,7 @@ export function filterRows(rows: Tournament[], f: Filters, now: Date, highRoller
     if (search && !t.searchText.includes(search)) return false;
     if (!f.showExpired && isExpired(t, now)) return false;
     if (!skip.closingSoon && f.closingSoon && !isClosingSoon(t, now)) return false;
+    if (!skip.evening && f.evening && !isEvening(t, dayStart)) return false;
     if (!skip.mult && f.mult && multTier(t.multiplier)?.key !== f.mult) return false;
     return true;
   });
@@ -113,10 +126,13 @@ export function filterCounts(rows: Tournament[], f: Filters, now: Date, highRoll
   const byArea = filterRows(rows, f, now, highRoller, { area: true });
   const byMult = filterRows(rows, f, now, highRoller, { mult: true });
   const byClosing = filterRows(rows, f, now, highRoller, { closingSoon: true });
+  const byEvening = filterRows(rows, f, now, highRoller, { evening: true });
+  const dayStart = dayStartOf(f, now);
   return {
     area: Object.fromEntries(AREAS.map((a) => [a, byArea.filter((t) => matchesArea(t, a)).length])),
     mult: Object.fromEntries(MULT_TIERS.map((m) => [m.key, byMult.filter((t) => multTier(t.multiplier)?.key === m.key).length])),
     closingSoon: byClosing.filter((t) => isClosingSoon(t, now)).length,
+    evening: byEvening.filter((t) => isEvening(t, dayStart)).length,
   };
 }
 
@@ -150,6 +166,7 @@ export function filtersFromURL(search: string): Filters {
     keyword: keyword && KEYWORDS.includes(keyword) ? keyword : null,
     search: p.get("search") || "",
     closingSoon: p.get("closing") === "1",
+    evening: p.get("after16") === "1",
     showExpired: p.get("showLate") === "1",
     // sortMult=1 は旧版の共有リンク互換
     sort: SORT_TABS.find((t) => t.id === p.get("sort"))?.sort ?? (p.get("sortMult") === "1" ? MULT_SORT : DEFAULT_SORT),
@@ -166,6 +183,7 @@ export function filtersToURL(f: Filters, base: URLSearchParams): string {
   if (f.keyword) p.set("title", f.keyword);
   if (f.search.trim()) p.set("search", f.search.trim());
   if (f.closingSoon) p.set("closing", "1");
+  if (f.evening) p.set("after16", "1");
   if (f.showExpired) p.set("showLate", "1");
   const tab = sortTabId(f.sort);
   if (tab && tab !== "start") p.set("sort", tab);

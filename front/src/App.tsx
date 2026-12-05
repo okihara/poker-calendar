@@ -181,6 +181,7 @@ export default function App() {
         onChange={change}
         onOpenSheet={() => setSheetOpen(true)}
         closingSoonCount={counts.closingSoon}
+        eveningCount={counts.evening}
         areaCounts={counts.area}
         resultCount={rows.length}
       />
