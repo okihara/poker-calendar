@@ -65,17 +65,37 @@ module PokerCalendar
       JSON.parse(IO.popen(["curl", "-L", "--compressed", "-s", url], &:read).force_encoding('UTF-8'))
     end
 
+    # 店があとから賞金などを書き換えることがあるため毎回取り直す。
+    # 「大会について」の本文が変わったときだけAI解析の結果を消してやり直させる。
     def fetch_tournament_info(item)
       tourney_no = item["slug"]
       file_path = make_info_file_path(tourney_no)
-      if File.exist?(file_path)
-        log "SKIP: Tournament info already exists for #{tourney_no}"
-        return
-      end
 
       sleep(1)
       html = IO.popen(["curl", "-L", "--compressed", "-s", "#{BASE_URL}/ja/tournaments/#{tourney_no}"], &:read)
-      File.write(file_path, info_table(item) + extract_tournament_section(html), encoding: 'UTF-8')
+      section = extract_tournament_section(html)
+
+      if File.exist?(file_path)
+        if section.empty?
+          log "KEEP: Failed to fetch tournament info for #{tourney_no}"
+          return
+        end
+
+        if description_text(File.read(file_path, encoding: 'UTF-8')) != description_text(section)
+          log "Description changed, re-analyze: #{tourney_no}"
+          res_file = make_response_file_path(tourney_no)
+          File.delete(res_file) if File.exist?(res_file)
+        end
+      end
+
+      File.write(file_path, info_table(item) + section, encoding: 'UTF-8')
+    end
+
+    # 「大会について」の本文。エントリー数やタイマーなど毎回変わる部分は含まない
+    def description_text(html)
+      doc = Nokogiri::HTML(html)
+      section = doc.css("section").find { |s| s.at_css("h2")&.text&.strip == "大会について" }
+      section&.text.to_s.gsub(/\s+/, " ").strip
     end
 
     # 詳細ページは一覧の上に詳細をダイアログで重ねた作りなので、ダイアログ部分だけを取り出す
