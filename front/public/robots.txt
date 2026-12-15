@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://poker-search.vercel.app/sitemap.xml

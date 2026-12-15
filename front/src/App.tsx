@@ -209,6 +209,13 @@ export default function App() {
         )}
       </main>
 
+      <footer className="border-t border-slate-200 px-4 py-6 text-xs leading-relaxed text-slate-500">
+        <p>
+          ポーカートナメ検索は、東京（六本木・渋谷・新宿・秋葉原・新橋・赤坂・中野・上野・池袋）のアミューズメントポーカー店で
+          今日・明日開催されるポーカートーナメントを一覧で探せるサイトです。参加費・賞金・倍率・レイトレジ締切で絞り込めます。情報は1日2回更新しています。
+        </p>
+      </footer>
+
       <FilterSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
