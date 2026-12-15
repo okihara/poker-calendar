@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { DebugBar } from "./components/DebugBar";
 import { FilterSheet } from "./components/FilterSheet";
 import { Toolbar } from "./components/Toolbar";
@@ -7,6 +7,7 @@ import { TournamentTable } from "./components/TournamentTable";
 import { rowKey, type RowContext, type Section } from "./components/rowProps";
 import { fetchTournaments, type Tournament } from "./lib/data";
 import {
+  AREAS,
   DEFAULT_FILTERS,
   filterCounts,
   filterRows,
@@ -17,6 +18,7 @@ import {
   type Filters,
   type SortKey,
 } from "./lib/filters";
+import { areaFromPath, areaPath, pageTitle } from "./lib/seo";
 import { getDebugTime, getNow, parseDebugTime, setDebugTime } from "./lib/time";
 
 const HIGH_ROLLER_KEY = "highRollerMode";
@@ -44,7 +46,11 @@ setDebugTime(parseDebugTime(new URLSearchParams(location.search).get("debug_time
 export default function App() {
   const [data, setData] = useState<Tournament[]>([]);
   const [status, setStatus] = useState<"loading" | "error" | "ok">("loading");
-  const [filters, setFilters] = useState<Filters>(() => filtersFromURL(location.search));
+  const [filters, setFilters] = useState<Filters>(() => {
+    const f = filtersFromURL(location.search);
+    // エリア別ページ（/area/<slug>）ではパスのエリアを優先
+    return { ...f, area: areaFromPath(location.pathname) ?? f.area };
+  });
   const [highRoller, setHighRoller] = useState(loadHighRoller);
   const [favorites, setFavorites] = useState(loadFavorites);
   const [now, setNow] = useState(getNow);
@@ -89,10 +95,12 @@ export default function App() {
     });
   }, [applyDebugTime]);
 
-  // フィルター状態をURLに反映（共有用）
+  // フィルター状態をURLに反映（共有用）。エリアはクエリではなく /area/<slug> のパスで表す
   useEffect(() => {
-    const qs = filtersToURL(filters, new URLSearchParams(location.search));
-    history.replaceState({}, "", qs ? `?${qs}` : location.pathname);
+    const path = areaPath(filters.area);
+    const qs = filtersToURL({ ...filters, area: path === "/" ? filters.area : null }, new URLSearchParams(location.search));
+    history.replaceState({}, "", qs ? `${path}?${qs}` : path);
+    document.title = pageTitle(filters.area);
   }, [filters]);
 
   useEffect(() => {
@@ -149,6 +157,14 @@ export default function App() {
   const onOpen = (t: Tournament) => window.open(t.link, "_blank", "noopener");
 
   const ctx: RowContext = { now, bestKey, favorites, onToggleFavorite: toggleFavorite, onOpen, onShopClick };
+
+  // フッターのエリアリンクはページを読み直さずに絞り込みを切り替える
+  const onAreaLink = (e: MouseEvent, area: string | null) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    change({ area });
+    window.scrollTo({ top: 0 });
+  };
 
   return (
     <>
@@ -214,6 +230,16 @@ export default function App() {
           ポーカートナメ検索は、東京（六本木・渋谷・新宿・秋葉原・新橋・赤坂・中野・上野・池袋）のアミューズメントポーカー店で
           今日・明日開催されるポーカートーナメントを一覧で探せるサイトです。参加費・賞金・倍率・レイトレジ締切で絞り込めます。情報は1日2回更新しています。
         </p>
+        <nav aria-label="エリア別のトーナメント" className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+          <a href="/" onClick={(e) => onAreaLink(e, null)} className="underline underline-offset-2 hover:text-slate-700">
+            すべてのエリア
+          </a>
+          {AREAS.map((a) => (
+            <a key={a} href={areaPath(a)} onClick={(e) => onAreaLink(e, a)} className="underline underline-offset-2 hover:text-slate-700">
+              {a}のトーナメント
+            </a>
+          ))}
+        </nav>
       </footer>
 
       <FilterSheet
