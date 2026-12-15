@@ -1,4 +1,4 @@
-const CACHE_NAME = 'poker-search-v4';
+const CACHE_NAME = 'poker-search-v5';
 // JS/CSS はビルドごとにファイル名が変わるため、ここでは固定ファイルのみ事前キャッシュする
 const STATIC_ASSETS = [
   '/',
@@ -62,10 +62,11 @@ self.addEventListener('fetch', (event) => {
       fetch(event.request)
         .then((response) => {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
+          // エリア別ページ（/area/<slug>）もあるため、ページごとに保存する
+          caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, clone));
           return response;
         })
-        .catch(() => caches.match('/'))
+        .catch(() => caches.match(url.pathname).then((cached) => cached || caches.match('/')))
     );
     return;
   }

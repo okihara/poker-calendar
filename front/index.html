@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>ポーカートナメ検索</title>
-  <meta name="description" content="ポーカートーナメント情報を簡単に検索" />
+  <title>ポーカートナメ検索｜今日・明日の東京ポーカートーナメント一覧</title>
+  <meta name="description" content="東京（六本木・渋谷・新宿・秋葉原・新橋・赤坂・中野・上野・池袋）のアミューズメントポーカー店で今日・明日開催されるトーナメントを一覧で検索。参加費・賞金・倍率・レイトレジ締切で絞り込めます。1日2回更新。" />
+  <link rel="canonical" href="https://poker-search.vercel.app/" />
+  <meta name="robots" content="index, follow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="トナメ検索" />
@@ -12,15 +14,29 @@
   <link rel="apple-touch-icon" href="/images/icon-192.png" />
   <meta name="theme-color" content="#0f172a" />
   <meta property="og:title" content="ポーカートナメ検索" />
-  <meta property="og:description" content="ポーカートーナメント情報を簡単に検索" />
+  <meta property="og:description" content="東京のポーカー店で今日・明日開催されるトーナメントを一覧で検索。参加費・賞金・倍率・締切で絞り込めます。" />
+  <meta property="og:site_name" content="ポーカートナメ検索" />
+  <meta property="og:locale" content="ja_JP" />
   <meta property="og:image" content="https://poker-search.vercel.app/images/ogp.png" />
   <meta property="og:url" content="https://poker-search.vercel.app/" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://poker-search.vercel.app/images/ogp.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ポーカートナメ検索",
+    "alternateName": "トナメ検索",
+    "url": "https://poker-search.vercel.app/",
+    "description": "東京のアミューズメントポーカー店で今日・明日開催されるトーナメントを一覧で検索できるサイト",
+    "inLanguage": "ja"
+  }
+  </script>
 </head>
 <body>
-  <div id="root"></div>
+  <!-- JS 実行前・クローラ向けの静的な説明。中身はビルド時に vite.config.ts の seoPages が入れる。React のマウントで置き換わる -->
+  <div id="root"><!--seo-body--></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

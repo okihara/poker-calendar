@@ -17,7 +17,7 @@ Vite + React + TypeScript + Tailwind CSS v4. Single page, no router, no global s
 ### Data Flow
 1. **Fetch** (`src/lib/data.ts`): JSON from Vercel Blob (`JSON_URL`, uploaded twice daily by the poker-calender scraper repo). Falls back to the Google Sheets CSV via PapaParse (dynamic import) if the fetch fails
 2. **Normalize** (`normalizeRow`): raw string rows → `Tournament` (dates parsed, fees as numbers, `multiplier` = total prize / (entry fee + add-on), `searchText` for keyword search)
-3. **Filter / sort** (`src/lib/filters.ts`): pure functions over a `Filters` object; `filterCounts()` computes the per-chip counts. Filters sync to URL query params (`area`, `mult`, `title`, `search`, `closing`, `after16`, `showLate`, `sort`=mult|late, `date`; legacy `sortMult=1` is still read) for sharing
+3. **Filter / sort** (`src/lib/filters.ts`): pure functions over a `Filters` object; `filterCounts()` computes the per-chip counts. Filters sync to URL query params (`area` → path `/area/<slug>`, `mult`, `title`, `search`, `closing`, `after16`, `showLate`, `sort`=mult|late, `date`; legacy `sortMult=1` is still read) for sharing
 4. **Render**: `TournamentList` (mobile, < 768px / `md`) and `TournamentTable` (PC) render the same rows
 
 ### UI
@@ -31,6 +31,7 @@ Vite + React + TypeScript + Tailwind CSS v4. Single page, no router, no global s
 ### Notes
 - Date tabs: a "day" is late-reg time within 00:00 → next day 06:00
 - Prize parsing handles 万, 千, k, x2 multipliers; multiplier ≥ 80 (rounded) is treated as unknown; satellites have no multiplier
+- SEO: area pages live at `/area/<slug>` (slugs in `src/lib/seo.ts`). The `seoPages` plugin in `vite.config.ts` writes `dist/area/<slug>.html` (own title/description/canonical/static text in `#root`) and `dist/sitemap.xml` at build time; `vercel.json` `cleanUrls` serves them without `.html`. In the app, the area filter is synced to the path (not `?area=`), and `document.title` follows it
 - `public/sw.js` is a hand-written service worker (navigation network-first, assets cache-first). Bump `CACHE_NAME` when changing its logic
 - All time references use `getNow()` instead of `new Date()` to support debug time override
 
